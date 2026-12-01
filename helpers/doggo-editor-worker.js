@@ -53,9 +53,15 @@ export default {
     try { body = await request.json(); } catch (e) { return json({ error: 'bad_request' }, 400, origin); }
     const q = String((body && body.q) || '').replace(/\s+/g, ' ').trim();
     const mode = body && body.mode === 'school' ? 'school' : 'any';
-      const kid = body && body.kid === 'rishi' ? 'rishi' : 'river';
+    const kid = body && body.kid === 'rishi' ? 'rishi' : 'river';
     if (!q) return json({ error: 'empty' }, 400, origin);
     if (q.length > MAX_Q) return json({ error: 'too_long' }, 400, origin);
+    // short memory: up to 4 earlier questions and answers from today, sent by the app (nothing is stored here)
+    const history = [];
+    for (const h of (Array.isArray(body.history) ? body.history.slice(-4) : [])) {
+      const hq = String((h && h.q) || '').replace(/\s+/g, ' ').trim().slice(0, MAX_Q), ha = String((h && h.a) || '').trim().slice(0, 1200);
+      if (hq && ha) history.push({ role: 'user', content: hq }, { role: 'assistant', content: ha });
+    }
 
     // whole-app daily ceiling, so costs can never run away
     let used = 0;
@@ -66,7 +72,7 @@ export default {
       r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: 450, system: SYSTEM(mode, kid), messages: [{ role: 'user', content: q }] }),
+        body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: 450, system: SYSTEM(mode, kid), messages: [...history, { role: 'user', content: q }] }),
       });
     } catch (e) { return json({ error: 'offline' }, 502, origin); }
     if (!r.ok) {
