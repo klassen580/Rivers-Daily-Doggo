@@ -825,6 +825,7 @@ select{font:inherit;font-size:18px;min-height:48px;border:2px solid var(--ink);b
 .pinshuf{text-align:center;margin:8px 0 0;color:var(--muted)}.pinrec{font:900 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:4px;text-align:center;border:3px dashed var(--ink);padding:12px;margin:10px 0;background:#fffaf0}
 #grec{width:100%;font:700 24px ui-monospace,Menlo,monospace;letter-spacing:3px;text-align:center;border:2px solid var(--ink);padding:10px;text-transform:uppercase}
 .pinnote{background:#fff3c4;border-color:#b8860b}.pinnote p{margin:0}
+nav #tAsk{background:#f3d36b;color:#1f1a14;border:2px solid var(--ink);font-weight:900}nav #tAsk.on{background:#fff3c4;outline:3px solid var(--accent)}
 </style>
 </head>
 <body>
@@ -846,6 +847,7 @@ select{font:inherit;font-size:18px;min-height:48px;border:2px solid var(--ink);b
   <button id="tFavs" class="tile2"><img src="images/tile-favs.jpg" alt=""><span>Scrapbook</span></button><button id="tBank" class="tile2"><img src="images/tile-bank.jpg" alt=""><span>Bank</span></button>
   <button id="tParent" class="tile2"><img src="images/tile-parent.jpg" alt=""><span>Parent corner</span></button>
 </div>
+  <button id="tAsk" class="askbtn">✏️ Ask the Editor</button>
   <button id="bonus">Extra! Bonus pup</button>
 </nav>
 <div id="cdtop" class="wrap"></div>
@@ -1089,7 +1091,7 @@ const main=document.getElementById('main'),bonusBtn=document.getElementById('bon
 let view='today',all=[];
 S.bonus=S.bonusDay===today?S.bonus||[]:[];S.bonusDay=today;
 
-const TABS={world:'tWorld',today:'tToday',pet:'tPet',art:'tArt',album:'tAlbum',games:'tGames',favs:'tFavs',bank:'tBank'};
+const TABS={world:'tWorld',today:'tToday',pet:'tPet',art:'tArt',album:'tAlbum',games:'tGames',favs:'tFavs',bank:'tBank',ask:'tAsk'};
 function render(){renderView();try{const c=document.getElementById('cdtop');c.innerHTML=view==='today'?bdayBar():''}catch(e){}try{musicSync()}catch(e){}}
 function renderView(){
   document.body.dataset.view=view;
