@@ -827,6 +827,7 @@ select{font:inherit;font-size:18px;min-height:48px;border:2px solid var(--ink);b
 .pinnote{background:#fff3c4;border-color:#b8860b}.pinnote p{margin:0}
 nav #tAsk{background:#f3d36b;color:#1f1a14;border:2px solid var(--ink);font-weight:900}nav #tAsk.on{background:#fff3c4;outline:3px solid var(--accent)}
 #mmctl{position:fixed;inset:0;z-index:200;background:#171037;display:flex;flex-direction:column}#mmctl .mmbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#2b1d10;color:#f6e3a1;font-size:18px}#mmctl .mmbar button{margin:0}#mmctl iframe{flex:1;width:100%;border:0;background:#171037}
+a.tile.rbx{text-decoration:none;color:var(--ink);display:flex;border:2px solid var(--ink);background:#fffaf0}a.tile.rbx .tb{width:auto;align-self:flex-start}a.tile.rbx:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
 </style>
 </head>
 <body>
@@ -1414,7 +1415,7 @@ function gamesMenu(){
   main.innerHTML=pagehead('tGames','Puzzles &amp; Games','Games, puzzles, learning games and things to make. Pass levels to win treats and stickers!')+`<h2 class="sec">Games</h2><div class="grid">${GAMES.filter(g=>g.kind==='game').map(tile).join('')}</div>
     <h2 class="sec">Puzzles</h2><div class="grid">${GAMES.filter(g=>g.kind==='puzzle').map(tile).join('')}</div>
     <h2 class="sec">Learning Games</h2><div class="grid">${GAMES.filter(g=>g.kind==='learn').map(tile).join('')}</div>
-    <h2 class="sec">Make &amp; Create</h2><div class="grid">${GAMES.filter(g=>g.kind==='make').map(tile).join('')}</div>`;
+    <h2 class="sec">Make &amp; Create</h2><div class="grid">${GAMES.filter(g=>g.kind==='make').map(tile).join('')}</div>${robloxHTML()}`;
 }
 function openGame(id){
   endGame();const g=GAMES.find(x=>x.id===id);
@@ -3574,6 +3575,21 @@ function openMMControls(){let o=document.getElementById('mmctl');if(o)o.remove()
   document.body.appendChild(o);document.body.style.overflow='hidden';
   o.querySelector('#mmclose').onclick=()=>{o.remove();document.body.style.overflow='';
     if(bankFrame){try{bankFrame.contentWindow.location.reload()}catch(e){bankFrame.remove();bankFrame=null}}toast('💰 Money Monsters updated.')}}
+// ---- Roblox Corner: grown-up-chosen Roblox games that open in the Roblox app
+function robloxParse(txt){const out=[];let n=0;String(txt||'').split(/\n+/).forEach(line=>{line=line.trim();if(!line)return;
+  const dec=t=>{try{return decodeURIComponent(t)}catch(e){return t}};
+  const label=i=>{const t=line.slice(0,i).replace(/[-–:|]+\s*$/,'').trim();return/check out|join me|play this|come play|experience on roblox|^https?:/i.test(t)?'':t};
+  const m=/(?:https?:\/\/)?(?:www\.|web\.|m\.)?roblox\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:games|experiences)\/(\d+)(?:\/([^\s?#]*))?/i.exec(line);
+  if(m){const slug=dec(m[2]||'').replace(/[-_]+/g,' ').trim();
+    if(!out.some(g=>g.id===m[1]))out.push({id:m[1],name:(label(m.index)||slug||'Roblox game '+m[1]).slice(0,40),url:`https://www.roblox.com/games/${m[1]}${m[2]?'/'+encodeURIComponent(dec(m[2])).replace(/%2F/gi,'/'):''}`});return}
+  // share links from the Roblox app (roblox.com/share?code=… or ro.blox.com/…): no game number in them, so keep the link as it is
+  const sm=/https:\/\/(?:www\.roblox\.com\/share(?:-links)?\?[^\s]+|ro\.blox\.com\/[^\s]+)/i.exec(line);
+  if(sm){const url=sm[0].replace(/[).,!]+$/,'').slice(0,400),code=(/[?&]code=([\w-]+)/.exec(url)||[])[1]||url.replace(/\W+/g,'').slice(-20);n++;
+    if(!out.some(g=>g.url===url))out.push({id:'s'+code.slice(0,19),name:(label(sm.index)||'Roblox game '+(out.length+1)).slice(0,40),url})}});return out}
+function robloxUrlOk(u){return /^https:\/\/(?:www\.roblox\.com\/(?:games\/\d+|share(?:-links)?\?)|ro\.blox\.com\/)/.test(u)&&!/[\s"'<>]/.test(u)}
+function robloxHTML(){const L=(S.set.roblox||[]).filter(g=>g&&robloxUrlOk(String(g.url)));if(!L.length)return'';
+  return`<h2 class="sec">Roblox Corner</h2><p class="lede">These open in the Roblox app. Come back to Daily Doggo when you're done!</p>
+    <div class="grid">${L.map(g=>`<a class="tile rbx" href="${esc(g.url)}" target="_blank" rel="noopener"><span class="ic">🎮</span><span class="tn">${esc(g.name)}</span><span class="td">Opens in Roblox</span><span class="tb">Play ↗</span></a>`).join('')}</div>`}
 // ---- Bank tab: River's Money Monsters, kept in its own frame with its own saved data
 let bankFrame=null,bankOpen=false,vaultT=0;
 function bankLoad(box){if(bankFrame)return;
@@ -4072,6 +4088,9 @@ function parentPage(){
     <label>Daily time limit<select id="plim">${[0,15,20,30,45,60,90].map(m=>opt(m,m?m+' minutes':'No limit',S.set.limit==m)).join('')}</select>
       <small>Used today: about ${used} minute${used===1?'':'s'}. When time is up, Chief Barker asks for a break.</small></label>
     <label>Bonus pups per day<select id="pbon">${[0,3,5,10].map(m=>opt(m,m||'None',S.set.bonus==m)).join('')}</select><small>Extra pups River can add from the front page.</small></label>
+    <label>Roblox games<textarea id="prbx" rows="3" placeholder="Paste Roblox game links here, one per line">${esc((S.set.roblox||[]).map(g=>/^Roblox game \d+$/.test(g.name)?g.url:g.name+': '+g.url).join('\n'))}</textarea>
+      <small>${(S.set.roblox||[]).length?`Showing ${(S.set.roblox||[]).map(g=>esc(g.name)).join(', ')} on the Puzzles &amp; games page.`:'In the Roblox app, open a game, tap Share, then Copy Link, and paste it here. Put a name first if you like, e.g. <i>Adopt Me: https://…</i>'}</small>
+      <span class="rbtns left"><button id="prbxsave" type="button">🎮 Save Roblox games</button></span></label>
     <label class="chk"><input type="checkbox" id="pvo"${S.set.voice?' checked':''}><span>Chief Barker's talking voice</span><small>He talks using the iPad's own built-in voices.</small></label>
     <label>Which voice Chief uses<span class="row"><select id="pvn"><option value="">✨ Best available (automatic)</option>${englishVoices().map(v=>`<option value="${esc(v.name)}"${S.set.voiceName===v.name?' selected':''}>${esc(v.name)} (${esc(v.lang)})${voiceScore(v)>=80?' ⭐':''}</option>`).join('')}</select><button id="pvt" type="button">▶ Test</button></span>
       <small>For a much more natural voice, download a free high-quality one on the iPad: <b>Settings → Accessibility → Spoken Content → Voices → English → English (UK)</b>, pick a voice like <b>Daniel</b> or <b>Arthur</b>, and download the <b>Enhanced</b> (or Premium) version. Then reopen the app and choose it here. ⭐ marks the best-sounding voices.</small></label>
@@ -4096,6 +4115,9 @@ function parentPage(){
   q('pvt').onclick=()=>{const was=S.set.voice;S.set.voice=true;speak("Good morning, River! It's Chief Barker with today's news. Splendid to see you!");S.set.voice=was};
   q('ppv').onchange=()=>{S.set.petVoice=q('ppv').checked;save()};
   askParentWire(q);
+  const rbxSave=()=>{const txt=q('prbx').value,L=robloxParse(txt),lines=txt.split(/\n+/).filter(l=>l.trim()).length;S.set.roblox=L;save();
+    toast(lines&&!L.length?"🎮 That doesn't look like a Roblox game link. In Roblox, tap Share, then Copy Link.":`🎮 ${L.length} Roblox game${L.length===1?'':'s'} saved${L.length<lines?` (${lines-L.length} line${lines-L.length===1?'':'s'} skipped)`:''}`);setTimeout(parentPage,0)};
+  q('prbx').onchange=rbxSave;q('prbxsave').onclick=rbxSave;
   q('pfd').onchange=()=>{S.set.feeds=q('pfd').checked;save();if(S.set.feeds&&!all.length)start(true).then(()=>{view='parent';render()})};
   q('pmmc').onclick=openMMControls;
   q('pvault').onclick=()=>{if(!S.set.vault){toast('🏦 River has not made a vault code yet. She will make one the first time she opens the Bank.');return}
