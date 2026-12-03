@@ -826,6 +826,7 @@ select{font:inherit;font-size:18px;min-height:48px;border:2px solid var(--ink);b
 #grec{width:100%;font:700 24px ui-monospace,Menlo,monospace;letter-spacing:3px;text-align:center;border:2px solid var(--ink);padding:10px;text-transform:uppercase}
 .pinnote{background:#fff3c4;border-color:#b8860b}.pinnote p{margin:0}
 nav #tAsk{background:#f3d36b;color:#1f1a14;border:2px solid var(--ink);font-weight:900}nav #tAsk.on{background:#fff3c4;outline:3px solid var(--accent)}
+#mmctl{position:fixed;inset:0;z-index:200;background:#171037;display:flex;flex-direction:column}#mmctl .mmbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#2b1d10;color:#f6e3a1;font-size:18px}#mmctl .mmbar button{margin:0}#mmctl iframe{flex:1;width:100%;border:0;background:#171037}
 </style>
 </head>
 <body>
@@ -3567,6 +3568,12 @@ function showHello(force){if(!force&&S.helloDay===today)return;
 setTimeout(()=>showHello(false),1400);
 
 
+function openMMControls(){let o=document.getElementById('mmctl');if(o)o.remove();
+  o=document.createElement('div');o.id='mmctl';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Money Monsters controls');
+  o.innerHTML='<div class="mmbar"><b>🔒 Money Monsters controls</b><button id="mmclose" class="go">Done</button></div><iframe title="Money Monsters controls" src="money-monsters.html#parent"></iframe>';
+  document.body.appendChild(o);document.body.style.overflow='hidden';
+  o.querySelector('#mmclose').onclick=()=>{o.remove();document.body.style.overflow='';
+    if(bankFrame){try{bankFrame.contentWindow.location.reload()}catch(e){bankFrame.remove();bankFrame=null}}toast('💰 Money Monsters updated.')}}
 // ---- Bank tab: River's Money Monsters, kept in its own frame with its own saved data
 let bankFrame=null,bankOpen=false,vaultT=0;
 function bankLoad(box){if(bankFrame)return;
@@ -4073,7 +4080,11 @@ function parentPage(){
       <small>Turn off to hide the automatic dog feeds. Games, puzzles, the pup and the funny pages still work.</small></label>
   </div>
   <p class="pstats">Treats: ${S.treats} · Stickers: ${STK.filter(s=>S.stk[s[0]]).length}/${STK.length} · Pups: ${S.pets.length?S.pets.map(p=>esc(p.name)).join(', '):'none adopted yet'} · Letters sent: ${S.letters.length}</p>
-  ${askParentHTML()}${backupHTML()}<p class="small"><b>Note:</b> The bank vault code and parent code are a casual gate to keep little fingers out, not real security. They are stored on this device and a determined person could get around them.</p><h3 class="psec">Other</h3>
+  ${askParentHTML()}${backupHTML()}<h3 class="psec">Other</h3>
+  <h3 class="psec">💰 Money Monsters (the Bank)</h3>
+  <p>Update River's portfolio, deposits and missions, and back up her Money Monsters data. River can't see these controls in her Bank. They need the Money Monsters passcode, so they're locked twice.</p>
+  <div class="rbtns left"><button id="pmmc" class="go">🔒 Open Money Monsters controls</button></div>
+  <p class="small"><b>Note:</b> The bank vault code is a casual gate to keep little fingers out, not real security. Money Monsters keeps its own saved data and its own Parent Zone PIN, separate from this app's backup.</p>
   <div class="rbtns left"><button id="ppin">🔒 Change parent code</button><button id="pvault">🏦 Reset River's bank vault code</button><button id="ptreat">Give River 5 treats</button><button id="preset" class="danger">Reset all progress…</button></div><div id="pconf"></div></div>`;
   const q=id=>document.getElementById(id);
   const setB=()=>{S.set.bday=q('pbm').value&&q('pbd').value?q('pbm').value+'-'+q('pbd').value:'';save()};
@@ -4086,6 +4097,7 @@ function parentPage(){
   q('ppv').onchange=()=>{S.set.petVoice=q('ppv').checked;save()};
   askParentWire(q);
   q('pfd').onchange=()=>{S.set.feeds=q('pfd').checked;save();if(S.set.feeds&&!all.length)start(true).then(()=>{view='parent';render()})};
+  q('pmmc').onclick=openMMControls;
   q('pvault').onclick=()=>{if(!S.set.vault){toast('🏦 River has not made a vault code yet. She will make one the first time she opens the Bank.');return}
     if(confirm("Reset River's bank vault code? She will make a new one next time she opens the Bank.")){S.set.vault=null;bankOpen=false;save();toast("🏦 Vault code reset. River will make a new one next time she opens the Bank.")}};
   q('ppin').onclick=()=>setPin(()=>{view='parent';render()},()=>{view='parent';render()});
