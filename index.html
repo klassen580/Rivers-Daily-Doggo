@@ -2091,14 +2091,14 @@ function setupBackup(){const q=id=>document.getElementById(id),msg=t=>q('bkMsg')
     return o};
   const restore=obj=>{let d=obj&&obj.data?obj.data:obj;d=cleanBackup(d);
     if(!d){msg("That doesn't look like a River's Daily Doggo backup.");return}
-    q('pconf').innerHTML=`<div class="confirm"><p><b>Restore this backup?</b> It replaces everything currently on this iPad${d.pets&&d.pets.length?` (backup has: ${d.pets.map(p=>esc(p.name)).join(', ')})`:''}.</p>
-      <div class="rbtns left"><button id="ryes" class="danger">Yes, restore it</button><button id="rno">Cancel</button></div></div>`;
-    q('rno').onclick=()=>q('pconf').innerHTML='';
-    q('ryes').onclick=()=>{noFlush=true;clearTimeout(saveT);try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){noFlush=false;msg('Could not restore: storage is full or blocked.');return}location.reload()}};
+    modal(`<h3>Restore this backup?</h3><p>It replaces everything currently on this iPad${d.pets&&d.pets.length?` (backup has: ${d.pets.map(p=>esc(p.name)).join(', ')})`:''}.</p>
+      <div class="rbtns"><button id="ryes" class="danger">Yes, restore it</button><button id="rno">Cancel</button></div>`);
+    q('rno').onclick=closeModal;
+    q('ryes').onclick=()=>{closeModal();noFlush=true;clearTimeout(saveT);try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){noFlush=false;msg('Could not restore: storage is full or blocked.');return}location.reload()}};
   q('bkDown').onclick=()=>{const blob=new Blob([JSON.stringify({app:'rivers-daily-doggo',v:1,saved:today,data:data(false)})],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`rivers-daily-doggo-backup-${today}.json`;document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),5000);S.lastBackup=today;save();msg('Backup file saved! On iPad, look in the Files app under Downloads.')};
-  q('bkFile').onchange=()=>{const f=q('bkFile').files[0];if(!f)return;const r=new FileReader();
+  q('bkFile').onchange=()=>{const inp=q('bkFile'),f=inp.files[0];if(!f)return;inp.value='';msg('Reading the backup…');const r=new FileReader();r.onerror=()=>msg("Couldn't read that file.");
     r.onload=()=>{try{restore(JSON.parse(r.result))}catch(e){msg("Couldn't read that file.")}};r.readAsText(f)};
   q('bkShare').onclick=async()=>{const json=JSON.stringify({app:'rivers-daily-doggo',v:1,saved:today,data:data(false)}),name=`rivers-daily-doggo-backup-${today}.json`;
     try{const f=new File([json],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"River's Daily Doggo backup"});S.lastBackup=today;save();msg('Backup shared!');return}}catch(e){if(e&&e.name==='AbortError')return}
