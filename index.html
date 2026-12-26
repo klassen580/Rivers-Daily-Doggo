@@ -430,7 +430,7 @@ textarea[hidden]{display:none}
 .cd{border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:10px 12px;text-align:center;position:relative}
 .cd .cdi{font-size:34px;display:block;line-height:1.1}.cd b{font-family:'Playfair Display',Georgia,serif;font-weight:900;font-size:44px;line-height:1;color:var(--accent);display:block}
 .cd p{margin:4px 0 0;font-size:16px;line-height:1.3}.cd .cdt{font-weight:900;font-size:18px}
-.cd.bday{background:#fde2ec}.cd.xmas{background:#e1efdc}.cd.xmas b{color:#2f6b3f}.cd.trip{background:#d9f1f2}.cd.trip b{color:#1b7a8a}
+.cd.bday{background:#fde2ec}.cd.xmas{background:#e1efdc}.cd.xmas b{color:#2f6b3f}.cd.trip{background:#d9f1f2}.cd.trip b{color:#1b7a8a}.cd.japan{background:#fde8e8}.cd.japan b{color:#bc002d}.cd .jfact{font-size:14px;font-style:italic;margin-top:6px;color:#4a3b30}
 .bdaybar{display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap;background:#fde2ec;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);
   padding:10px 16px;margin:0 0 20px;font-size:19px;text-align:center}
 .bdaybar b{font-family:'Playfair Display',Georgia,serif;font-weight:900;font-size:30px;color:var(--accent)}.bdaybar .cake{font-size:30px}
@@ -2126,7 +2126,8 @@ function readPaper(btn){
     `Did you know? ${document.getElementById('fact').textContent}`,`The weather report says: ${document.getElementById('weather').textContent}.`,
     `Now, the joke of the day. ${jk[0]}`,jk[1],`In the funny pages: ${title}. ${panels.map(x=>x[0]).join(' ')}`,
     (()=>{const t=tripDays();return t>0?`Pack your sunscreen! Only ${t} more sleep${t===1?'':'s'} until the big trip to the Caribbean!`:t===0?'Today is the day! Have a wonderful trip to the Caribbean, River!':''})(),
-    (()=>{const x=xmasDays();return x>0?`And only ${x} more sleep${x===1?'':'s'} until Christmas!`:''})(),
+    (()=>{const j=japanDays();return j>0?`Only ${j} more sleep${j===1?'':'s'} until the big trip to Japan! ${japanFact()}`:j===0?'Today is the day! Have a wonderful trip to Japan, River!':''})(),
+    (()=>{const x=xmasDays();return x>0&&x<=34?`And only ${x} more sleep${x===1?'':'s'} until Christmas!`:''})(),
     (()=>{const b=bdayDays();return b.n?`Big news! Only ${b.n} more sleep${b.n===1?'':'s'} until River's birthday on ${b.label}!`:''})(),
     S.gallery.length?`In the art pages, River made a wonderful picture. ${review(S.gallery[0])}`:'',
     (()=>{const st=storyState(),se=SEASONS[st.s];return`In the Daily Serial: ${se.t}, chapter ${st.n}. ${se.ch[st.n-1].t}. What will happen next?`})(),
@@ -2735,12 +2736,26 @@ const TRIPDAY='2026-12-19';
 function daysTo(m,d,yr){const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   let t=new Date(yr||now.getFullYear(),m-1,d);if(!yr&&t<t0)t=new Date(now.getFullYear()+1,m-1,d);return Math.round((t-t0)/864e5)}
 const xmasDays=()=>daysTo(12,25);
+// ---- Japan trip countdown (leaves July 2, 2027) with a daily fun fact
+const JAPANDAY='2027-07-02',japanDays=()=>daysTo(7,2,2027);
+// school days left: weekdays until June 25, 2027, skipping winter break, Family Day, spring break and Victoria Day (an estimate)
+function schoolDaysLeft(){const off=new Set(['2027-02-15','2027-03-26','2027-03-29','2027-03-30','2027-03-31','2027-04-01','2027-04-02','2027-05-24']);
+  const d=new Date(today+'T12:00'),end=new Date('2027-06-25T12:00'),start=new Date('2027-01-04T12:00');if(d<start)d.setTime(start.getTime());let n=0;
+  for(;d<=end;d.setDate(d.getDate()+1)){const w=d.getDay(),k=d.toISOString().slice(0,10);if(w>0&&w<6&&!off.has(k))n++}return n}
+function japanFact(){const n=japanDays(),sd=schoolDaysLeft(),we=Math.floor((n+((new Date(today+'T12:00').getDay()+1)%7))/7);
+  const F=[sd>0?`That's only about ${sd} school days to go! 📚`:'School is out, so it\'s almost time to fly! 🎒',
+    `Only ${we} more weekend${we===1?'':'s'} until you fly! 🎉`,`That's about ${(n*24).toLocaleString()} hours! ⏰`,n>=14?`That's about ${Math.round(n/7)} weeks! 📅`:'Less than two weeks to go! 🧳',
+    "Japan's bullet trains zoom up to 320 km/h! 🚄","Mount Fuji is 3,776 metres tall! 🗻","Konnichiwa (kon-nee-chee-wah) means hello! 👋",
+    "Arigatou (ah-ree-gah-toh) means thank you! 🙏","Japan is made of more than 14,000 islands! 🏝️","In July, Japan has summer festivals with fireworks! 🎆",
+    "In July, Japan is 15 hours ahead of home. Breakfast there is dinner time here! 🕒","Japan has lots of cat cafés where you can pet cats while you eat! 🐱"];
+  return F[((DAYN%F.length)+F.length)%F.length]}
 const tripDays=()=>{const[y,m,d]=TRIPDAY.split('-').map(Number);return daysTo(m,d,y)};
 function bdayBar(){const b=bdayDays(),x=xmasDays(),t=tripDays(),sl=n=>`sleep${n===1?'':'s'}`;
   const card=(cls,ic,n,txt,today)=>`<div class="cd ${cls}"><span class="cdi">${ic}</span>${today?`<p class="cdt">${today}</p>`:`<b>${n}</b><p>${sl(n)} ${txt}</p>`}</div>`;
   const cards=[];
   if(t>=0)cards.push(card('trip','🏝️',t,'until the Caribbean trip on December 19!',t===0?'Today is the day! Have an amazing trip to the Caribbean! ☀️🌊':''));
-  cards.push(card('xmas','🎄',x,`until Christmas!${x<=24&&x>0?' 🎅':''}`,x===0?'Merry Christmas, River! 🎁':''));
+  const j=japanDays();if(j>=0)cards.push(j===0?card('trip japan','🇯🇵',0,'','Today is the day! Have an amazing trip to Japan, River! ✈️🗾'):`<div class="cd trip japan"><span class="cdi">🇯🇵</span><b>${j}</b><p>${sl(j)} until Japan!</p><p class="jfact">${japanFact()}</p></div>`);
+  if(x<=34)cards.push(card('xmas','🎄',x,`until Christmas!${x<=24&&x>0?' 🎅':''}`,x===0?'Merry Christmas, River! 🎁':''));
   cards.push(card('bday','🎂',b.n,`until River's birthday on ${b.label}!${b.n<=7?' 🎈':''}`,b.n===0?"Today is River's birthday! Happy birthday from everyone at the paper! 🎉":''));
   try{cards.push(bebeCard())}catch(e){}
   return`<div class="countdowns">${cards.join('')}</div>`}
@@ -3501,12 +3516,12 @@ function chatPage(){const SR=window.SpeechRecognition||window.webkitSpeechRecogn
 
 // ---- Puppy Airport: trip countdown board and packing list
 const PACK=[['👙','Swimsuit'],['🧴','Sunscreen'],['🕶️','Sunglasses'],['👒','Sun hat'],['🩴','Flip-flops'],['🪣','Sand bucket'],['📚','A book for the plane'],['🧸','Favourite cuddly toy'],['🎧','Headphones'],['🖍️','Crayons and paper']];
-function tripPage(){const t=tripDays(),x=xmasDays(),b=bdayDays();
+function tripPage(){const t=tripDays(),x=xmasDays(),b=bdayDays(),j=japanDays();
   const row=(ic,dest,when,n,st)=>`<div class="frow"><span>${ic}</span><b>${dest}</b><span>${when}</span><span class="fst ${st}">${n}</span></div>`;
   const got=PACK.filter(p=>S.pack[p[1]]).length;
   main.innerHTML=`${backW}<h2 class="sec">Puppy Airport</h2><div class="fboard"><div class="fhead"><img src="${WIMG.plane}" alt=""><b>DEPARTURES</b></div>
     <div class="frow fh"><span></span><b>Destination</b><span>Date</span><span>Sleeps</span></div>
-    ${t>=0?row('🏝️','The Caribbean','Dec 19',t===0?'BOARDING!':t,t===0?'now':t<=7?'soon':''):''}${row('🎄','North Pole Express','Dec 25',x===0?'TODAY!':x,x<=7?'soon':'')}
+    ${t>=0?row('🏝️','The Caribbean','Dec 19',t===0?'BOARDING!':t,t===0?'now':t<=7?'soon':''):''}${j>=0?row('🇯🇵','Tokyo, Japan','Jul 2',j===0?'BOARDING!':j,j===0?'now':j<=7?'soon':''):''}${x<=34?row('🎄','North Pole Express','Dec 25',x===0?'TODAY!':x,x<=7?'soon':''):''}
     ${row('🎂',"River's Birthday Bay",b.label,b.n===0?'TODAY!':b.n,b.n<=7?'soon':'')}</div>
     ${t>=0?`<div class="box packbox"><h3>🧳 Pack your suitcase for the Caribbean! <small>${got} of ${PACK.length} packed</small></h3><div class="pack">${PACK.map(([ic,n])=>`<button data-pk="${esc(n)}" class="${S.pack[n]?'on':''}"><span>${ic}</span>${n}${S.pack[n]?' ✅':''}</button>`).join('')}</div>
       <p class="how">Tap each thing when it's in your suitcase. A grown-up can help!</p></div>`:''}`;
